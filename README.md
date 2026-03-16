@@ -1,97 +1,150 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# MyNaksh Frontend Assessment – Intelligent Chat Enhancements
 
-# Getting Started
+This submission implements the requested interactive chat experience using:
+- React Native (0.83.x, new architecture enabled)
+- React Native Reanimated 3.x
+- React Native Gesture Handler (Gesture API)
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+## Assignment Coverage
 
-## Step 1: Start Metro
+### Part A — Interactive Message Actions
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+#### 1) Swipe-to-Reply
+- Right swipe on non-system messages reveals a reply indicator.
+- On release, bubble springs back to origin (`withSpring`).
+- Crossing threshold sets reply target in composer.
+- Composer shows “Replying to…” preview with cancel action.
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+#### 2) Message Reactions (Long Press)
+- Long-press opens a compact horizontal reaction bar.
+- Fixed emojis: 🙏 ✨ 🌙
+- Selecting one attaches reaction below message bubble.
+- Repeated long-press toggles reaction bar for same message.
+- Tapping outside empty area closes active reaction bar.
+
+### Part B — AI Feedback & Session Flow
+
+#### 1) AI Dislike Feedback
+- AI messages render Like / Dislike controls.
+- Selecting Dislike expands chips with smooth layout transition:
+	- Inaccurate
+	- Too Vague
+	- Too Long
+- Selected reason is persisted in local message state.
+
+#### 2) Session Termination & Rating
+- Header includes “End Chat” CTA.
+- Press opens full-screen blurred overlay.
+- Overlay contains:
+	- Thank You message
+	- 5-star rating component
+- Uses layout animation for transition smoothness.
+- Submit shows alert confirming rating capture.
+
+#### 3) Mock Data Initialization
+- Initial messages are loaded from the exact assignment payload.
+
+## UX & Animation Decisions
+
+- Kept motion subtle (no heavy transforms):
+	- short fade/translate for reaction bar
+	- spring reset for swipe-to-reply
+	- lightweight scale feedback on long press
+- Gesture tuning prioritizes chat usability:
+	- horizontal pan only for reply (`activeOffsetX`)
+	- vertical movement fails pan (`failOffsetY`) to preserve list scroll
+	- long-press has distance guard to avoid accidental triggers
+- Auto-scroll to bottom when new messages are appended to keep chat continuity.
+
+## Performance Notes (UI thread vs JS thread)
+
+- UI thread (Reanimated worklets):
+	- swipe translation updates
+	- gesture threshold handling for fluid response
+	- spring reset animation
+- JS thread:
+	- state updates (reply target, reactions, feedback, rating)
+	- alert presentation and message append logic
+- `runOnJS` is used only when gesture worklets must trigger React state changes.
+
+## State Management Choice
+
+- Chosen approach: React Context + local component state.
+- Why Context was selected:
+	- the assignment is centered around a single interactive screen, not a large multi-screen data flow
+	- shared state is small and well-defined (`messages` and `replyingToId`)
+	- most UI state is ephemeral and screen-specific, so colocating it keeps the implementation easier to reason about
+	- avoids introducing boilerplate and abstraction cost that would not add value in this scope
+- Why not Redux for this submission:
+	- Redux would be useful for larger applications with server synchronization, normalized entities, middleware, and complex cross-screen updates
+	- for this task, it would add setup and ceremony without improving gesture or animation quality
+- Why not Zustand for this submission:
+	- Zustand would also work well here, but the current shared state size does not justify introducing another dependency
+	- Context keeps the solution dependency-light and easier to explain during review
+- Final split of responsibility:
+	- Context (`ChatProvider`) stores shared chat session state:
+		- message list
+		- active reply target
+	- screen-local state stores ephemeral UI:
+		- active reaction bar message
+		- composer text
+		- rating overlay visibility
+		- selected rating value
+
+## Project Structure
+
+```text
+src/
+	components/
+		EndChatOverlay.tsx
+		MessageBubble.tsx
+		ReactionBar.tsx
+	data/
+		mockMessages.ts
+	screens/
+		ChatScreen.tsx
+	state/
+		ChatContext.tsx
+	types/
+		chat.ts
+```
+
+## Run Instructions
+
+### Prerequisites
+- Node.js 20.19.4+
+- Xcode + CocoaPods (for iOS)
+- Android Studio + SDK (for Android)
+
+### Install
 
 ```sh
-# Using npm
+npm install
+```
+
+### iOS Pods
+
+```sh
+cd ios
+pod install
+cd ..
+```
+
+### Start Metro
+
+```sh
 npm start
-
-# OR using Yarn
-yarn start
 ```
 
-## Step 2: Build and run your app
+### Run App
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
-
-### Android
-
+Android:
 ```sh
-# Using npm
 npm run android
-
-# OR using Yarn
-yarn android
 ```
 
-### iOS
-
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
-
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
-
+iOS:
 ```sh
-bundle install
-```
-
-Then, and every time you update your native dependencies, run:
-
-```sh
-bundle exec pod install
-```
-
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
-
-```sh
-# Using npm
 npm run ios
-
-# OR using Yarn
-yarn ios
 ```
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
-
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
-
-## Step 3: Modify your app
-
-Now that you have successfully run the app, let's make changes!
-
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
-
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
-
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
